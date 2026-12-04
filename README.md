@@ -337,6 +337,32 @@ flowchart LR
 | `develop` | 백엔드 | `src/api·wiki·agent·settings·analysis·report`, `requirements.txt`, `Dockerfile`, `docker-compose.yml` 변경 push → `.github/workflows/deploy-backend.yml` → SSH로 VM 접속 → `git reset --hard` → `docker compose up -d --build` |
 | `develop-frontend` | 프론트 | push → Vercel Git 연동이 자동 빌드·배포 (별도 워크플로우 없음) |
 
+### 자체 DB 컨테이너 (mywiki-db)와 목업 운영 모드
+2026-10 Supabase 프로젝트가 스토리지 한도를 넘어 정지됐고 데이터는 회수하지 못했다. 지금은 이렇게 운영한다.
+
+- **프론트**: `develop-frontend`의 `vite.config.js`에서 `FORCE_MOCK = true`로 빌드한다. `data/mock*.js`만 쓰고 로그인은 막혀 있다.
+- **배치**: GitHub Actions 워크플로우를 전부 꺼 두었다. LLM 호출이 없다.
+- **DB**: Supabase 대신 VM의 `mywiki-db` 컨테이너를 쓴다(`docker-compose.yml`의 `db` 서비스, `deploy/mywiki-db/`).
+  - 컨테이너 하나에 Postgres 17(`supabase/postgres`), PostgREST, Auth(GoTrue), Storage(파일 백엔드)가 함께 돈다.
+  - Caddy가 `:8000`에서 Supabase 클라우드와 같은 경로(`/rest/v1`, `/auth/v1`, `/storage/v1`)로 나눠 준다. 그래서 `supabase-py` 코드는 그대로 두고 env만 바꾸면 된다.
+  - 빈 볼륨으로 처음 뜰 때 비밀값(DB 비밀번호, JWT 키)을 만들어 설정 볼륨에 저장한다. 스키마는 `docs/architecture/myWiki_v2_supabase.sql` → `supabase/migrations/*.sql` → `database/seeds/seed.sql` 순으로 적용한다.
+  - 적용한 파일은 `mywiki_meta.applied`에 기록한다. 이미지를 다시 빌드해 띄우면 새 마이그레이션만 적용된다.
+  - 데이터는 `mywiki-db-data`, `mywiki-db-config`, `mywiki-db-storage` 볼륨에 있다. 호스트에는 `127.0.0.1:8011`로만 열린다.
+
+```bash
+docker compose up -d --build db                     # 첫 기동 1~2분(스키마 적용)
+docker compose exec db mywiki-db backend-env        # .env에 넣을 SUPABASE_URL·SERVICE_ROLE_KEY·JWKS_URL
+docker compose exec db mywiki-db anon-key           # 프론트 VITE_SUPABASE_ANON_KEY
+docker compose up -d api                            # .env를 바꾼 뒤 api 재생성
+docker compose exec db psql -U postgres -d postgres # SQL 콘솔
+```
+
+**실서비스로 되돌리기 (LLM 연결 후)**
+1. `.env`의 `OPENROUTER_API_KEY` 등 LLM 설정을 채운다. 백엔드 `SUPABASE_*`는 이미 `mywiki-db`를 가리킨다.
+2. 로그인용으로 `mywiki-db`를 외부 주소(예: `db.mywiki.pe.kr`, cloudflared ingress에 `http://localhost:8011` 추가)로 노출한다. `deploy/mywiki-db/auth.env.example`을 `.env.auth`로 복사해 `PUBLIC_URL`과 OAuth 공급자 값을 채운다.
+3. 프론트에서 `FORCE_MOCK = false`로 바꾸고, Vercel의 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`를 2번 주소와 `anon-key` 값으로 바꾼다.
+4. 배치 워크플로우는 GitHub 러너에서 돌아 VM 내부 DB에 닿지 않는다. 2번 주소를 `SUPABASE_URL` 시크릿에 넣거나, VM에서 cron으로 돌린 뒤 `gh workflow enable`로 다시 켠다.
+
 ### Batch Pipeline
 백엔드에 상시 워커(Celery/Redis)는 없고, GitHub Actions cron이 파이썬 스크립트를 직접 실행합니다.
 
@@ -372,6 +398,7 @@ myWiki/
 │   ├── processed/
 │   └── samples/
 ├── deploy/                    # VM 운영 — Cloudflare 터널 systemd 유닛·설치 스크립트
+│   └── mywiki-db/             # 자체 DB 컨테이너(Postgres·PostgREST·Auth·Storage) Dockerfile·entrypoint
 ├── src/                       # develop 브랜치
 │   ├── collectors/           # 데이터 수집 — 네이버/GNews/구글 RSS/DART 공시
 │   ├── preprocessing/        # 데이터 정제·중복 판별

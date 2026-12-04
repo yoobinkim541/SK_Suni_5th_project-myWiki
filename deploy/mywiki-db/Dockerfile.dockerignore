@@ -1,0 +1,5 @@
+*
+!deploy/mywiki-db/
+!docs/architecture/myWiki_v2_supabase.sql
+!supabase/migrations/
+!database/seeds/seed.sql
