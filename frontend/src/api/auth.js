@@ -13,7 +13,14 @@ import { supabase } from './supabaseClient';
  * detectSessionInUrl이 이를 세션으로 바꾸므로, 전용 콜백 라우트 없이 루트로 돌려보내면 된다.
  * (단 Supabase Authentication → URL Configuration → Redirect URLs 에 해당 origin이 등록돼 있어야 한다)
  */
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+
 export function signInWithProvider(provider) {
+  // 목업 모드에는 로그인 서버가 없다 — OAuth로 보내면 접속 불가 페이지로 빠지므로 여기서 막는다.
+  if (USE_MOCK) {
+    window.alert('지금은 데모(목업) 모드라 로그인이 꺼져 있습니다. 건너뛰기로 둘러봐 주세요.');
+    return Promise.resolve();
+  }
   return supabase.auth.signInWithOAuth({
     provider,
     options: { redirectTo: `${window.location.origin}/` },
