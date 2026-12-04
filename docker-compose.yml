@@ -26,6 +26,27 @@ services:
       # agy writes conversation state and refreshes its token. See .env.example (AGY_CLI_*).
       - ${AGY_HOST_HOME:-./.agy-home}:/opt/agy-home
 
+  # Supabase 대신 쓰는 자체 DB — Postgres + PostgREST + Auth + Storage 단일 컨테이너(deploy/mywiki-db).
+  # api가 붙으려면 `docker compose exec db mywiki-db backend-env` 출력으로 .env의 SUPABASE_* 를 바꾼다.
+  db:
+    build:
+      context: .
+      dockerfile: deploy/mywiki-db/Dockerfile
+    image: mywiki-db:latest
+    container_name: mywiki-db
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # OAuth 공급자 등 Auth 설정(선택). 예시는 deploy/mywiki-db/auth.env.example.
+    env_file:
+      - path: deploy/mywiki-db/.env.auth
+        required: false
+    ports:
+      - "127.0.0.1:8011:8000"
+    volumes:
+      - mywiki-db-data:/var/lib/postgresql/data
+      - mywiki-db-config:/etc/postgresql-custom
+      - mywiki-db-storage:/var/lib/storage
+
   # Run once on Hermes to create/update the ChatGPT-managed auth.json.
   codex-login:
     profiles: ["codex-login"]
@@ -37,3 +58,8 @@ services:
     tty: true
     volumes:
       - ${CODEX_HOST_HOME:-./.codex}:/root/.codex
+
+volumes:
+  mywiki-db-data:
+  mywiki-db-config:
+  mywiki-db-storage:

@@ -1,0 +1,7 @@
+# docs/architecture/myWiki_v2_supabase.sql(정본 스키마)에 이미 반영돼 있어 빈 DB에 다시 돌리면
+# "already exists"로 실패하는 마이그레이션. 빈 DB 초기화 때 적용한 것으로만 기록한다.
+# 정본 스키마에 마이그레이션 내용을 옮겨 적었다면 그 파일 이름을 여기에 추가한다.
+20260804010000_add_chat_messages_user_id.sql
+20260808010000_message_citations_web_search.sql
+20260808020000_add_chat_participants_report_batches_rls.sql
+20260810020000_wiki_page_versions_reliability.sql
