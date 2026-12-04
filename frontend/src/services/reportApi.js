@@ -7,14 +7,17 @@ import {
 } from '../api/report';
 import {
   MOCK_REPORT_SUMMARY,
+  MOCK_REPORT_ISSUES,
   MOCK_REPORT_ARCHIVE,
   MOCK_REPORT_TODAY,
   MOCK_REPORT_DETAILS,
 } from '../data/mockReport';
 
+// VITE_USE_MOCK 전역 스위치(dashboardApi.js 등과 같은 규칙) — 목업 모드면 백엔드를 부르지 않는다.
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+
 // 게스트(비로그인)는 토큰이 없어 실백엔드 요청이 401(missing bearer token)로 실패한다.
-// 이 파일은 목업/실데이터 스위치가 따로 없어(항상 실백엔드를 호출) 그 경우엔 에러를
-// 화면에 그대로 흘려보내는 대신 mockReport.js 목업으로 대체해 둘러볼 수 있게 한다.
+// 그 경우엔 에러를 화면에 그대로 흘려보내는 대신 mockReport.js 목업으로 대체해 둘러볼 수 있게 한다.
 function isAuthError(error) {
   return error?.status === 401;
 }
@@ -331,6 +334,7 @@ async function buildReportView(date = getTodayKSTDate(), { generateOnMissing = f
 }
 
 export async function fetchReportSummary(date) {
+  if (USE_MOCK) return MOCK_REPORT_SUMMARY;
   try {
     const view = await buildReportView(date, { generateOnMissing: false });
     return view.summary;
@@ -341,11 +345,13 @@ export async function fetchReportSummary(date) {
 }
 
 export async function fetchReportIssues(date) {
+  if (USE_MOCK) return MOCK_REPORT_ISSUES;
   const view = await buildReportView(date, { generateOnMissing: true });
   return view.issues;
 }
 
 export async function fetchReportArchive(_date, limit = HISTORY_ARCHIVE_LIMIT) {
+  if (USE_MOCK) return MOCK_REPORT_ARCHIVE;
   try {
     const history = await loadReportArchive(limit);
     const todayDate = getTodayKSTDate();
@@ -359,6 +365,7 @@ export async function fetchReportArchive(_date, limit = HISTORY_ARCHIVE_LIMIT) {
 }
 
 export async function fetchTodayReport(date) {
+  if (USE_MOCK) return MOCK_REPORT_TODAY;
   try {
     const view = await buildReportView(date, { generateOnMissing: false });
     return view.today;
@@ -370,6 +377,7 @@ export async function fetchTodayReport(date) {
 
 export async function fetchReportDetail(date) {
   if (!date) return null;
+  if (USE_MOCK) return mockDetail(date);
   try {
     const view = await buildReportView(date, { generateOnMissing: false });
     return view.detail;
@@ -421,6 +429,9 @@ function saveBlobAsFile(blob, filename) {
 }
 
 export async function downloadReport(date, format) {
+  if (USE_MOCK) {
+    return { date, format, ok: false, reason: '목업 모드에서는 보고서 파일을 내려받을 수 없습니다' };
+  }
   try {
     const { blob, filename } = await downloadDailyReportApi(date, format);
     saveBlobAsFile(blob, filename || buildFallbackDownloadName(date, format));

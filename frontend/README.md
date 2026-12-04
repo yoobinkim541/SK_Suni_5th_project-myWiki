@@ -10,9 +10,11 @@ React 18 + Vite + react-router-dom, 외부 UI 컴포넌트 라이브러리 없�
 
 ## 상태
 
-프로덕션(mywiki.pe.kr)에서 실제 백엔드(`api.mywiki.pe.kr`)에 연결돼 운영 중입니다.
-`data/mock*.js`의 목업 데이터는 여전히 저장소에 남아있지만, 이는 백엔드 없이 화면만
-띄워볼 때 쓰는 개발용 폴백(`VITE_USE_MOCK=true`)이고 기본 동작은 아닙니다.
+지금은 **목업 운영 모드**입니다. Supabase 프로젝트가 정지돼 실데이터와 로그인이 없어서
+`vite.config.js`의 `FORCE_MOCK = true`가 Vercel 환경변수와 관계없이 `data/mock*.js`로 빌드하고,
+로그인 버튼은 안내만 띄웁니다(게스트 "건너뛰기"로 둘러보기).
+실서비스로 되돌리려면 `FORCE_MOCK`을 `false`로 바꾸고, 자체 DB(루트 README "자체 DB 컨테이너")의
+주소·anon key를 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`에 넣는다.
 
 ---
 
