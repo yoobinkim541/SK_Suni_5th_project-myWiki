@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare Tunnel mywiki-api (api.mywiki.pe.kr)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+ExecStart=/usr/local/bin/cloudflared --no-autoupdate tunnel --config /home/ubuntu/.cloudflared/mywiki-api-config.yml run
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -329,7 +329,7 @@ flowchart LR
 | 도메인 | 대상 | 방식 |
 |---|---|---|
 | `mywiki.pe.kr` | Vercel (프론트) | Cloudflare DNS → CNAME flatten → Vercel (DNS only, 프록시 꺼짐) |
-| `api.mywiki.pe.kr` | 오라클 VM (백엔드) | Cloudflare named tunnel — 포트 개방 없이 아웃바운드 터널로만 연결 |
+| `api.mywiki.pe.kr` | 오라클 VM (백엔드) | Cloudflare named tunnel — 포트 개방 없이 아웃바운드 터널로만 연결. VM의 systemd 유닛 `cloudflared-mywiki`(`deploy/cloudflared-mywiki.service`, 설치 `bash deploy/install_cloudflared_service.sh`)가 재부팅 후 자동 기동·장애 시 재시작 |
 
 ### Deployment Pipeline (CI/CD)
 | 브랜치 | 대상 | 트리거 시 동작 |
@@ -397,7 +397,7 @@ myWiki/
 │   ├── raw/
 │   ├── processed/
 │   └── samples/
-├── deploy/
+├── deploy/                    # VM 운영 — Cloudflare 터널 systemd 유닛·설치 스크립트
 │   └── mywiki-db/             # 자체 DB 컨테이너(Postgres·PostgREST·Auth·Storage) Dockerfile·entrypoint
 ├── src/                       # develop 브랜치
 │   ├── collectors/           # 데이터 수집 — 네이버/GNews/구글 RSS/DART 공시
